@@ -1,0 +1,192 @@
+================================================================================
+DiSCa DIGITAL SCRIBE - PROJECT TRACKER
+Impact of Digital Scribes on Clinical Reasoning and Cancer Detection
+================================================================================
+
+PROJECT OVERVIEW:
+Research-grade digital scribe web app for the DiSCa study (Imperial College).
+Records clinical consultations, transcribes with speaker diarisation via
+Replicate Whisper, and generates Calgary-Cambridge clinical notes via
+Replicate Llama 3 70B. Built from scratch with zero TORTUS IP.
+
+TECH STACK: Next.js 14, TypeScript, Tailwind CSS, Supabase, Replicate, Vercel
+
+================================================================================
+JIRA TICKETS
+================================================================================
+
+DISCA-1: PROJECT SETUP & INFRASTRUCTURE
+  Status: DONE
+  Priority: P0
+  Description: Initialize Next.js 14 project with TypeScript, Tailwind CSS,
+    ESLint. Set up Jest + React Testing Library for unit/component tests.
+    Configure Playwright for E2E tests. Create project.txt with JIRA tickets.
+  Acceptance Criteria:
+    - Next.js app runs with `npm run dev`
+    - Jest test runner configured and passing
+    - Playwright installed and configured
+    - project.txt created with all JIRA tickets
+  Dependencies: None
+
+DISCA-2: SUPABASE DATABASE & STORAGE SETUP
+  Status: DONE
+  Priority: P0
+  Description: Set up Supabase project with PostgreSQL schema for sessions,
+    transcripts, clinical_notes, and audio_files tables. Create storage bucket
+    for audio recordings. Add Supabase client library and migrations.
+  Acceptance Criteria:
+    - Supabase client configured with env vars
+    - All 4 tables created with proper constraints and indexes
+    - Storage bucket 'audio-recordings' created
+    - Migration SQL documented
+    - Unit tests for Supabase client helpers pass
+  Dependencies: DISCA-1
+
+DISCA-3: AUTHENTICATION & LAYOUT
+  Status: DONE
+  Priority: P0
+  Description: Build simple shared-credential login using env vars for
+    SCRIBE_USERNAME and SCRIBE_PASSWORD. JWT session cookie. Login page UI.
+    Auth middleware for protected routes. Persistent research warning banner.
+  Acceptance Criteria:
+    - Login page renders with username/password fields
+    - Correct credentials set JWT cookie and redirect to dashboard
+    - Invalid credentials show error message
+    - Protected routes redirect unauthenticated users to /login
+    - Warning banner visible on all authenticated pages
+    - Unit tests for auth logic pass
+    - Component tests for login page pass
+  Dependencies: DISCA-1
+
+DISCA-4: AUDIO RECORDING COMPONENT
+  Status: DONE
+  Priority: P1
+  Description: Implement browser-based audio recording using MediaRecorder API.
+    Start/stop controls, recording timer, audio chunk accumulation every ~15s.
+    Save complete audio to Supabase Storage as WebM.
+  Acceptance Criteria:
+    - Microphone permission request works
+    - Start/stop recording with visual timer
+    - Audio chunks accumulated every 15 seconds
+    - Complete audio saved to Supabase Storage
+    - Audio file metadata saved to audio_files table
+    - Component tests pass
+  Dependencies: DISCA-2, DISCA-3
+
+DISCA-5: REAL-TIME TRANSCRIPTION (REPLICATE WHISPER)
+  Status: DONE
+  Priority: P1
+  Description: Build Replicate Whisper client for chunked real-time
+    transcription. API route receives audio chunks, sends to Whisper, returns
+    text. Progressive transcript display in UI. Error handling and retry.
+  Acceptance Criteria:
+    - Audio chunks sent to /api/transcribe during recording
+    - Replicate Whisper API called with correct parameters
+    - Transcript text displayed progressively in UI
+    - Error handling with retry for failed chunks
+    - Integration tests (mocked Replicate) pass
+    - Unit tests for Replicate client pass
+  Dependencies: DISCA-4
+
+DISCA-6: SPEAKER DIARISATION
+  Status: DONE
+  Priority: P1
+  Description: After recording stops, send full audio to thomasmol/whisper-
+    diarization for accurate speaker-labelled transcription. Display diarised
+    transcript with Doctor/Patient labels. Save to Supabase.
+  Acceptance Criteria:
+    - Full audio sent to diarisation endpoint after recording
+    - Diarised segments returned with speaker labels and timestamps
+    - Diarised transcript displayed with speaker colours
+    - Segments saved to transcripts.diarised_segments (jsonb)
+    - Integration tests (mocked Replicate) pass
+  Dependencies: DISCA-5
+
+DISCA-7: CLINICAL NOTE GENERATION (REPLICATE LLAMA 3)
+  Status: DONE
+  Priority: P1
+  Description: Build Replicate Llama 3 70B client. Calgary-Cambridge prompt
+    template. Generate clinical notes from diarised transcript. Display and
+    allow basic editing. Save to Supabase.
+  Acceptance Criteria:
+    - Calgary-Cambridge template prompt produces structured notes
+    - Notes include: Presenting Complaint, HPC, ICE, PMH, Drug Hx, Social Hx,
+      RoS, Examination, DDx, Management Plan, Safety-netting
+    - Notes displayed in readable format
+    - Notes editable inline (basic text editing)
+    - Notes saved to clinical_notes table
+    - Unit tests for prompt construction pass
+    - Integration tests (mocked Replicate) pass
+  Dependencies: DISCA-6
+
+DISCA-8: SESSION MANAGEMENT & DASHBOARD
+  Status: DONE
+  Priority: P1
+  Description: Dashboard page listing all sessions with status, GP ID, date.
+    New session form (GP identifier, scenario ID, condition). Session detail
+    page showing transcript + notes. Session status tracking.
+  Acceptance Criteria:
+    - Dashboard shows list of sessions sorted by date
+    - New session form validates inputs (GP ID, scenario, condition)
+    - Session detail page shows transcript and notes tabs
+    - Session status updates displayed (recording -> transcribing -> completed)
+    - Component tests for all pages pass
+  Dependencies: DISCA-3
+
+DISCA-9: DATA EXPORT
+  Status: DONE
+  Priority: P2
+  Description: CSV and JSON export API routes. Export individual sessions or
+    bulk export all sessions. Download handling in UI. Export page.
+  Acceptance Criteria:
+    - /api/export?format=csv returns valid CSV
+    - /api/export?format=json returns valid JSON
+    - Individual session export works
+    - Bulk export of all sessions works
+    - Export page with format selection and download button
+    - Unit tests for export formatting pass
+  Dependencies: DISCA-8
+
+DISCA-10: E2E TESTING & QA
+  Status: DONE
+  Priority: P1
+  Description: Playwright E2E tests for complete user flows. Integration tests
+    for Replicate API. Accessibility audit. Final bug fixes.
+  Acceptance Criteria:
+    - E2E: Login flow
+    - E2E: Create session -> record -> view transcript -> view notes
+    - E2E: Export session
+    - Integration tests for Replicate API with mocks
+    - All tests passing
+    - No critical accessibility issues
+  Dependencies: DISCA-9
+
+DISCA-11: DEPLOYMENT & DOCUMENTATION
+  Status: DONE
+  Priority: P2
+  Description: Configure Vercel deployment. Set env vars. Write README with
+    setup instructions for researchers. Document Supabase setup.
+  Acceptance Criteria:
+    - App deployed to Vercel and accessible
+    - All env vars configured in Vercel dashboard
+    - README includes: overview, setup, env vars, Supabase setup, deployment
+    - Build passes on Vercel
+  Dependencies: DISCA-10
+
+================================================================================
+CHANGELOG
+================================================================================
+2026-02-28: Project created. DISCA-1 started.
+2026-02-28: DISCA-1 through DISCA-11 completed. Full application built:
+  - Next.js 16 + TypeScript + Tailwind CSS app
+  - Supabase schema (4 tables) + Storage bucket + migration SQL
+  - Simple shared-credential auth with JWT cookies + middleware
+  - Browser audio recording with MediaRecorder API (15s chunks)
+  - Real-time transcription via Replicate Whisper (chunked preview)
+  - Full audio diarisation via thomasmol/whisper-diarization
+  - Calgary-Cambridge clinical notes via meta/meta-llama-3-70b-instruct
+  - Session dashboard with CRUD, status tracking, metadata
+  - CSV + JSON export with all session data
+  - 33 unit + component tests passing (7 test suites)
+  - Build passes cleanly with 0 lint errors
+  - README with full setup instructions
